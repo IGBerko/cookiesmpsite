@@ -52,9 +52,8 @@
         <div id="apps-list">Загрузка заявок...</div>
     </div>
 </div>
-<script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
     const SUPABASE_URL = 'https://ofpspnkkqaoviwsjcuyw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_7VD7X4lN84R9J9-iWWuoGA_m9NIMcLS';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -64,7 +63,7 @@
     const appsList = document.getElementById('apps-list');
 
     async function checkSession() {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await sb.auth.getSession();
         if (session) {
             loginScreen.style.display = 'none';
             adminScreen.style.display = 'block';
@@ -77,7 +76,7 @@
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const { error } = await supabase.auth.signInWithPassword({
+        const { error } = await sb.auth.signInWithPassword({
             email: document.getElementById('email').value,
             password: document.getElementById('password').value
         });
@@ -89,12 +88,12 @@
     });
 
     document.getElementById('logout-btn').addEventListener('click', async () => {
-        await supabase.auth.signOut();
+        await sb.auth.signOut();
         checkSession();
     });
 
     window.loadApplications = async () => {
-        const { data, error } = await supabase
+        const { data, error } = await sb
             .from('applications')
             .select('*')
             .order('created_at', { ascending: false });
@@ -135,13 +134,13 @@
     };
 
     window.setStatus = async (id, status) => {
-        await supabase.from('applications').update({ status }).eq('id', id);
+        await sb.from('applications').update({ status }).eq('id', id);
         loadApplications();
     };
 
     window.delApp = async (id) => {
         if (confirm('Удалить эту заявку?')) {
-            await supabase.from('applications').delete().eq('id', id);
+            await sb.from('applications').delete().eq('id', id);
             loadApplications();
         }
     };
