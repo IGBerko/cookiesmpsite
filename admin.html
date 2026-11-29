@@ -133,22 +133,39 @@
         });
     };
 
-    window.setStatus = async (id, status) => {
-        await sb.from('applications').update({ status }).eq('id', id);
+        window.setStatus = async (id, status) => {
+        const { error } = await sb.from('applications').update({ status }).eq('id', id);
+        if (error) {
+            alert('Ошибка обновления статуса: ' + error.message);
+            return;
+        }
         loadApplications();
     };
 
     window.delApp = async (id) => {
         if (confirm('Удалить эту заявку?')) {
-            await sb.from('applications').delete().eq('id', id);
+            const { error } = await sb.from('applications').delete().eq('id', id);
+            if (error) {
+                alert('Ошибка удаления: ' + error.message);
+                return;
+            }
             loadApplications();
         }
     };
 
     window.copyCmd = (cmd, btn) => {
-        navigator.clipboard.writeText(cmd);
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(cmd);
+        } else {
+            const ta = document.createElement('textarea');
+            ta.value = cmd;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
         const old = btn.innerText;
-        btn.innerText = 'Скопировано!';
+        btn.innerText = 'Скопировано! ✓';
         setTimeout(() => btn.innerText = old, 1500);
     };
 
