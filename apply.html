@@ -61,9 +61,8 @@
         </form>
     </div>
 </div>
-<script type="module">
-    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2';
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
     const SUPABASE_URL = 'https://ofpspnkkqaoviwsjcuyw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_7VD7X4lN84R9J9-iWWuoGA_m9NIMcLS';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -78,7 +77,7 @@
         btn.innerText = 'Отправка...';
         msg.className = 'msg';
 
-        const { error } = await supabase.from('applications').insert([{
+        const { error } = await sb.from('applications').insert([{
             nickname: document.getElementById('nickname').value.trim(),
             role: document.getElementById('role').value,
             contact: document.getElementById('contact').value.trim(),
