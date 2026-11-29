@@ -57,7 +57,7 @@
 
     const SUPABASE_URL = 'https://ofpspnkkqaoviwsjcuyw.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_7VD7X4lN84R9J9-iWWuoGA_m9NIMcLS';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const loginScreen = document.getElementById('login-screen');
     const adminScreen = document.getElementById('admin-screen');
