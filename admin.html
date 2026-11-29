@@ -111,7 +111,7 @@
         data.forEach((d) => {
             const roleName = d.role === 'builder' ? '🔨 Билдер' : '🎬 Ютубер';
             const statusLabel = d.status === 'approved' ? 'Одобрено' : d.status === 'rejected' ? 'Отклонено' : 'На проверке';
-            const lpCmd = `lp user ${d.nickname} parent add ${d.role}`;
+            const lpCmd = `lp user ${d.nickname} parent set ${d.role}`;
 
             const card = document.createElement('div');
             card.className = 'app-card';
