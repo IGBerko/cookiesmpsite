@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель заявок — CookieSMP</title>
+    <style>
+        :root { --bg: #0f1117; --card: #181b24; --border: #262b38; --accent: #f59e0b; --text: #f3f4f6; --muted: #9ca3af; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding: 32px 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+        .logo { font-size: 1.4rem; font-weight: 800; color: var(--accent); }
+        .login-box { max-width: 400px; margin: 80px auto; background: var(--card); border: 1px solid var(--border); padding: 28px; border-radius: 16px; }
+        input { width: 100%; background: #0f1117; border: 1px solid var(--border); color: var(--text); padding: 12px; border-radius: 10px; margin-bottom: 14px; outline: none; }
+        button { background: var(--accent); color: #000; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .btn-out { background: #262b38; color: var(--text); }
+        .btn-ok { background: #22c55e; color: #000; }
+        .btn-no { background: #ef4444; color: #fff; }
+        .btn-cmd { background: #38bdf8; color: #000; }
+        .app-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+        .app-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
+        .pending { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .approved { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+        .rejected { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+        .meta { color: var(--muted); font-size: 0.9rem; margin-bottom: 10px; }
+        .meta a { color: #38bdf8; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="login-screen" class="login-box">
+        <h2 style="margin-bottom: 16px;">Вход в панель CookieSMP</h2>
+        <form id="login-form">
+            <input type="email" id="email" placeholder="Email администратора" required>
+            <input type="password" id="password" placeholder="Пароль" required>
+            <button type="submit" style="width: 100%;">Войти</button>
+        </form>
+        <p id="login-err" style="color: #f87171; margin-top: 12px; font-size: 0.9rem;"></p>
+    </div>
+
+    <div id="admin-screen" style="display: none;">
+        <header>
+            <span class="logo"> Дашборд заявок</span>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-out" onclick="loadApplications()">↻ Обновить</button>
+                <button class="btn-out" id="logout-btn">Выйти</button>
+            </div>
+        </header>
+        <div id="apps-list">Загрузка заявок...</div>
+    </div>
+</div>
+<script type="module">
+    import { createClient } from 'https://esm.sh';
+
+    const SUPABASE_URL = 'https://ofpspnkkqaoviwsjcuyw.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_7VD7X4lN84R9J9-iWWuoGA_m9NIMcLS';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginScreen = document.getElementById('login-screen');
+    const adminScreen = document.getElementById('admin-screen');
+    const appsList = document.getElementById('apps-list');
+
+    async function checkSession() {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+            loginScreen.style.display = 'none';
+            adminScreen.style.display = 'block';
+            loadApplications();
+        } else {
+            loginScreen.style.display = 'block';
+            adminScreen.style.display = 'none';
+        }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await supabase.auth.signInWithPassword({
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value
+        });
+        if (error) {
+            document.getElementById('login-err').innerText = 'Ошибка входа: ' + error.message;
+        } else {
+            checkSession();
+        }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        checkSession();
+    });
+
+    window.loadApplications = async () => {
+        const { data, error } = await supabase
+            .from('applications')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            appsList.innerHTML = `<p style="color: #f87171;">Ошибка загрузки: ${error.message}</p>`;
+            return;
+        }
+        if (!data || data.length === 0) {
+            appsList.innerHTML = '<p style="color: #9ca3af;">Пока нет ни одной заявки.</p>';
+            return;
+        }
+
+        appsList.innerHTML = '';
+        data.forEach((d) => {
+            const roleName = d.role === 'builder' ? '🔨 Билдер' : '🎬 Ютубер';
+            const statusLabel = d.status === 'approved' ? 'Одобрено' : d.status === 'rejected' ? 'Отклонено' : 'На проверке';
+            const lpCmd = `lp user ${d.nickname} parent add ${d.role}`;
+
+            const card = document.createElement('div');
+            card.className = 'app-card';
+            card.innerHTML = `
+                <div class="app-top">
+                    <div><strong style="font-size: 1.15rem;">${escapeHtml(d.nickname)}</strong> • <span>${roleName}</span></div>
+                    <span class="badge ${d.status}">${statusLabel}</span>
+                </div>
+                <div class="meta">Связь: <b>${escapeHtml(d.contact)}</b> • Портфолио: <a href="${escapeHtml(d.portfolio)}" target="_blank">${escapeHtml(d.portfolio)}</a></div>
+                <p style="font-size: 0.95rem;">${escapeHtml(d.about)}</p>
+                <div class="actions">
+                    <button class="btn-ok" onclick="setStatus('${d.id}', 'approved')">✓ Одобрить</button>
+                    <button class="btn-no" onclick="setStatus('${d.id}', 'rejected')">✕ Отклонить</button>
+                    <button class="btn-cmd" onclick="copyCmd('${lpCmd}', this)">Копировать команду LP</button>
+                    <button class="btn-out" onclick="delApp('${d.id}')">Удалить</button>
+                </div>
+            `;
+            appsList.appendChild(card);
+        });
+    };
+
+    window.setStatus = async (id, status) => {
+        await supabase.from('applications').update({ status }).eq('id', id);
+        loadApplications();
+    };
+
+    window.delApp = async (id) => {
+        if (confirm('Удалить эту заявку?')) {
+            await supabase.from('applications').delete().eq('id', id);
+            loadApplications();
+        }
+    };
+
+    window.copyCmd = (cmd, btn) => {
+        navigator.clipboard.writeText(cmd);
+        const old = btn.innerText;
+        btn.innerText = 'Скопировано!';
+        setTimeout(() => btn.innerText = old, 1500);
+    };
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    checkSession();
+</script>
+</body>
+</html>
